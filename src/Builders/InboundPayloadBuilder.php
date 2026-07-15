@@ -31,15 +31,35 @@ class InboundPayloadBuilder
 
     public function toArrayOfItemsEloquentAttributes(): array {
         return (new Collection($this->inboundCreationDTO->components ?? []))
-            ->map(fn(DismountedComponentDTO $component, int $key) => [
-                'sorting' => $key,
-                'datahub_material_id' => 999999022,
-                'pcs' => 1,
-                'note' => $component->note,
-                'properties' => [
-                    'serial_number' => $component->serialNumber
-                ],
-            ])
+            ->map(function (DismountedComponentDTO $component, int $key) {
+                if ($component->materialId === null) {
+                    throw new \LogicException(
+                        sprintf(
+                            "Cannot construct inbound payload. Component with serial number '%s' is missing a mapped internal materialId.",
+                            $component->serialNumber
+                        )
+                    );
+                }
+
+                return [
+                    'sorting' => $key,
+                    'datahub_material_id' => $component->materialId,
+                    'pcs' => 1,
+                    'note' => $component->note,
+                    'properties' => [
+                        'serial_number' => $component->serialNumber,
+                        'task_item_id' => $component->taskItemId,
+                        'component_type_id' => $component->componentTypeId,
+                        'component_type_title' => $component->componentTypeTitle,
+                        'vehicle_code' => $component->vehicleCode,
+                        'vehicle_model_id' => $component->vehicleModelId,
+                        'vehicle_model_title' => $component->vehicleModelTitle,
+                        'slot_id' => $component->slotId,
+                        'slot_position' => $component->slotPosition,
+                        'slot_section' => $component->slotSection,
+                    ],
+                ];
+            })
             ->toArray();
     }
 }

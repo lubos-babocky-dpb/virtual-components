@@ -33,7 +33,19 @@ class InboundMapper
         array $components
     ): Collection {
         return (new Collection($components))
-            ->map(fn(array $item) => $this->dismountedComponentMapper->mapFromArray($item['original_data']));
+            ->map(function (array $item) {
+                $dto = $this->dismountedComponentMapper->mapFromArray($item['original_data']);
+
+                if (isset($item['material_id'])) {
+                    $dto = $dto->withMaterialId((int) $item['material_id']);
+                }
+
+                if (isset($item['note'])) {
+                    $dto = $dto->withNote($item['note']);
+                }
+
+                return $dto;
+            });
     }
 
     public function mapToEloquentInboundAttributes(

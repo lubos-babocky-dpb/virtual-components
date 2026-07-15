@@ -1,15 +1,16 @@
 <?php
-declare(stric_types=1);
+declare(strict_types=1);
 namespace Dpb\VirtualComponents\Repositories;
 
 use Dpb\VirtualComponents\Mappers\DismountedComponentMapper;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class DismountedComponentRepository
 {
     public function __construct(
-        private readonly DismountedComponentMapper $dismountedComponentMapper
+        private readonly DismountedComponentMapper $dismountedComponentMapper,
+        private readonly ConnectionInterface $dbConnection
     ) {}
     public function findPendingDismounts(): Collection
     {
@@ -21,15 +22,15 @@ class DismountedComponentRepository
     }
 
     private function fetchDataFromExternalDB(): Collection {
-        return DB::connection('wtf_external_db')
+        return $this->dbConnection
             ->table('asset_movements as am')
             ->join('assets as a', 'am.asset_id', '=', 'a.id')
             ->join('asset_types as at', 'a.type_id', '=', 'at.id')
             ->join('tsk_task_items as tti', 'am.task_item_id', '=', 'tti.id')
             ->join('tms_task_assignments as tta', 'tti.task_id', '=', 'tta.task_id')
-            ->leftJoin('asset_slots as sl', 'am.slot_id', '=', 'sl.id')
-            ->leftJoin('fleet_vehicles as v', 'tta.subject_id', '=', 'v.id')
-            ->leftJoin('fleet_vehicle_models as vm', 'v.model_id', '=', 'vm.id')
+            ->join('asset_slots as sl', 'am.slot_id', '=', 'sl.id')
+            ->join('fleet_vehicles as v', 'tta.subject_id', '=', 'v.id')
+            ->join('fleet_vehicle_models as vm', 'v.model_id', '=', 'vm.id')
             ->whereNotNull('am.task_item_id')
             ->select([
                 'a.serial_number',

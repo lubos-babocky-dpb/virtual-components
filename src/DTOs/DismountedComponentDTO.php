@@ -1,7 +1,5 @@
 <?php
-
 declare(strict_types=1);
-
 namespace Dpb\VirtualComponents\DTOs;
 
 readonly final class DismountedComponentDTO
@@ -17,7 +15,8 @@ readonly final class DismountedComponentDTO
         public int $slotId,
         public int $slotPosition,
         public string $slotSection,
-        public ?string $note = null
+        public ?string $note = null,
+        public ?int $materialId = null
     ) {}
 
     public function getTitle(): string
@@ -46,7 +45,27 @@ readonly final class DismountedComponentDTO
             slotId: $this->slotId,
             slotPosition: $this->slotPosition,
             slotSection: $this->slotSection,
-            note: $note
+            note: $note,
+            materialId: $this->materialId
+        );
+    }
+
+    public function withMaterialId(
+        int $materialId
+    ): self {
+        return new self(
+            serialNumber: $this->serialNumber,
+            taskItemId: $this->taskItemId,
+            componentTypeId: $this->componentTypeId,
+            componentTypeTitle: $this->componentTypeTitle,
+            vehicleCode: $this->vehicleCode,
+            vehicleModelId: $this->vehicleModelId,
+            vehicleModelTitle: $this->vehicleModelTitle,
+            slotId: $this->slotId,
+            slotPosition: $this->slotPosition,
+            slotSection: $this->slotSection,
+            note: $this->note,
+            materialId: $materialId
         );
     }
 }

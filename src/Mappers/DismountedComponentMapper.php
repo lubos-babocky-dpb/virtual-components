@@ -36,7 +36,9 @@ final class DismountedComponentMapper
                 vehicleModelTitle: $data['vehicle_model_title'] ?? throw new InvalidArgumentException("Missing field: 'vehicle_model_title'"),
                 slotId: $data['slot_id'] ?? throw new InvalidArgumentException("Missing field: 'slot_id'"),
                 slotPosition: $data['slot_position'] ?? throw new InvalidArgumentException("Missing field: 'slot_position'"),
-                slotSection: $data['slot_section'] ?? throw new InvalidArgumentException("Missing field: 'slot_section'")
+                slotSection: $data['slot_section'] ?? throw new InvalidArgumentException("Missing field: 'slot_section'"),
+                note: $data['note'] ?? null,
+                materialId: isset($data['material_id']) ? (int) $data['material_id'] : null
             );
         } catch (TypeError $e) {
             throw new InvalidArgumentException(
@@ -64,6 +66,8 @@ final class DismountedComponentMapper
             'slot_id' => $dto->slotId,
             'slot_position' => $dto->slotPosition,
             'slot_section' => $dto->slotSection,
+            'note' => $dto->note,
+            'material_id' => $dto->materialId,
         ];
     }
 

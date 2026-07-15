@@ -2,9 +2,11 @@
 declare(strict_types=1);
 namespace Dpb\VirtualComponents\Filament\Pages;
 
+use App\Models\Datahub\Material;
 use Carbon\Carbon;
 use Closure;
 use Dpb\VirtualComponents\DTOs\DismountedComponentDTO;
+use Dpb\VirtualComponents\Enums\DataSource;
 use Dpb\VirtualComponents\Mappers\DismountedComponentMapper;
 use Dpb\VirtualComponents\Mappers\InboundMapper;
 use Dpb\VirtualComponents\Services\DismountedSyncService;
@@ -40,7 +42,7 @@ class VirtualComponentsPage extends Page implements HasTable
 
     protected string $view = 'dpb-virtual-components::filament.pages.virtual-components-dashboard';
     protected static null|string $navigationLabel = 'Virtuálne komponenty';
-    protected static null|string $title = 'Agregáty';
+    protected static null|string $title = '';
     protected static null|string|UnitEnum $navigationGroup = 'stock';
 
     public function table(
@@ -48,6 +50,7 @@ class VirtualComponentsPage extends Page implements HasTable
     ): Table {
         return $table
             ->records($this->getPendingDismountsClosure())
+            ->searchable(false)
             ->columns($this->getTableColumns())
             ->recordClasses(fn () => 'cursor-pointer hover:bg-gray-100')
             ->headerActions([
@@ -103,12 +106,49 @@ class VirtualComponentsPage extends Page implements HasTable
 
     public function getPendingDismountsClosure(): Closure
     {
-        return fn(DismountedComponentMapper $dismountedComponentMapper) => $this
-            ->getCachedDismountedComponents()
+        return function (DismountedComponentMapper $dismountedComponentMapper): array {
+        $components = $this->getCachedDismountedComponents();
+
+        // Získanie aktívnych vyhľadávaní zo stĺpcov (Filament ich ukladá sem)
+        $searches = $this->tableColumnSearches ?? [];
+
+        if (! empty($searches)) {
+            $components = $components->filter(function (DismountedComponentDTO $dto) use ($searches): bool {
+                foreach ($searches as $column => $query) {
+                    if ($query === null || $query === '') {
+                        continue;
+                    }
+
+                    $value = match ($column) {
+                        'serial_number' => $dto->serialNumber,
+                        'vehicle_model_title' => $dto->vehicleModelTitle,
+                        'component_type_title' => $dto->componentTypeTitle,
+                        'vehicle_code' => $dto->vehicleCode,
+                        'task_item_id' => (string) $dto->taskItemId,
+                        default => null,
+                    };
+
+                    if ($value === null) {
+                        continue;
+                    }
+
+                    // Case-insensitive AND filter
+                    if (stripos($value, $query) === false) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+        }
+
+        return $components
             ->map(
                 callback: fn(DismountedComponentDTO $dismountedComponent)
                     => $dismountedComponentMapper->mapToArray($dismountedComponent)
-            );
+            )
+            ->toArray();
+        };
     }
 
     private function fillFormWithComponents(Schema $form, iterable $records): void
@@ -137,15 +177,20 @@ class VirtualComponentsPage extends Page implements HasTable
     private function getTableColumns(): array {
         return [
             TextColumn::make('serial_number')
-                ->label('Sériové číslo'),
+                ->label('Sériové číslo')
+                ->searchable(isIndividual: true),
             TextColumn::make('vehicle_model_title')
-                ->label('Typ vozidla'),
+                ->label('Typ vozidla')
+                ->searchable(isIndividual: true),
             TextColumn::make('component_type_title')
-                ->label('Typ agregátu'),
+                ->label('Typ agregátu')
+                ->searchable(isIndividual: true),
             TextColumn::make('vehicle_code')
-                ->label('Vozidlo'),
+                ->label('Vozidlo')
+                ->searchable(isIndividual: true),
             TextColumn::make('task_item_id')
                 ->label('Podzákazka')
+                ->searchable(isIndividual: true)
         ];
     }
 
@@ -172,7 +217,6 @@ class VirtualComponentsPage extends Page implements HasTable
         return [
             Hidden::make('original_data'),
             Select::make('component')
-                ->label('Materiál')
                 ->options(
                     options: fn(Get $get, $state) => $this->getCachedDismountedComponents()
                         ->filter(
@@ -191,8 +235,11 @@ class VirtualComponentsPage extends Page implements HasTable
                 })
                 ->disabled(fn ($state) => !empty($state))
                 ->dehydrated(),
+            Select::make('material_id')
+                ->options(fn() => Material::query()->withoutGlobalScopes()->where(column: 'source', operator: '=', value: DataSource::Zeus)->pluck('title', 'id'))
+                ->required()
+                ->searchable(),
             TextInput::make('serial_number')
-                ->label('Sériové číslo')
                 ->disabled(true)
                 ->dehydrated(),
             Select::make('position')
@@ -201,7 +248,6 @@ class VirtualComponentsPage extends Page implements HasTable
                 ->searchable(),
             DatePicker::make('expiration_date'),
             TextInput::make('note')
-                ->label('Poznámka')
         ];
     }
 
@@ -212,9 +258,10 @@ class VirtualComponentsPage extends Page implements HasTable
                 ->schema($this->getActionSchema()),
             Repeater::make('components')
                 ->table([
-                    TableColumn::make('Materiál')
+                    TableColumn::make('Component')
                         ->alignment(Alignment::Start)
                         ->markAsRequired(),
+                    TableColumn::make('Materiál'),
                     TableColumn::make('Sériové číslo'),
                     TableColumn::make('Pozícia'),
                     TableColumn::make('Dátum expirácie'),
