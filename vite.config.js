@@ -10,5 +10,8 @@ export default defineConfig({
         rollupOptions: {
             external: ['alpinejs']
         }
+    },
+    server: {
+        cors: true
     }
 });

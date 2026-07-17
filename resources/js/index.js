@@ -1,9 +1,10 @@
+import { AggregateTableComponent } from './components/AggregateTableComponent';
+
 if (window.Alpine) {
-    Alpine.data('aggregatesTableComponent', () => ({
-        init() {
-            console.log('===== AGGREGATES COMPONENT INIT =====');
-        },
-    }));
+    Alpine.data(
+        'aggregatesTableComponent',
+        AggregateTableComponent
+    );
 } else {
     console.log('===== ALPINE DOES NOT EXIST =====');
 }
