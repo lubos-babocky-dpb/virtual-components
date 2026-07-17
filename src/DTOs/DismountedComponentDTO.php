@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace Dpb\VirtualComponents\DTOs;
 
+use Carbon\CarbonImmutable;
+
 readonly final class DismountedComponentDTO
 {
     public function __construct(
@@ -15,6 +17,7 @@ readonly final class DismountedComponentDTO
         public int $slotId,
         public int $slotPosition,
         public string $slotSection,
+        public CarbonImmutable $dismountedAt,
         public ?string $note = null,
         public ?int $materialId = null
     ) {}
@@ -45,6 +48,7 @@ readonly final class DismountedComponentDTO
             slotId: $this->slotId,
             slotPosition: $this->slotPosition,
             slotSection: $this->slotSection,
+            dismountedAt: $this->dismountedAt,
             note: $note,
             materialId: $this->materialId
         );
@@ -64,6 +68,7 @@ readonly final class DismountedComponentDTO
             slotId: $this->slotId,
             slotPosition: $this->slotPosition,
             slotSection: $this->slotSection,
+            dismountedAt: $this->dismountedAt,
             note: $this->note,
             materialId: $materialId
         );

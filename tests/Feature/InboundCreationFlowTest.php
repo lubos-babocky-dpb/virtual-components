@@ -47,6 +47,7 @@ class InboundCreationFlowTest extends TestCase
                         'slot_id' => 10,
                         'slot_position' => 1,
                         'slot_section' => 'A',
+                        'dismounted_at' => '2026-07-14 12:30:00'
                     ]
                 ]
             ]

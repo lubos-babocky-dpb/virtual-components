@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Dpb\VirtualComponents\DTOs\DismountedComponentDTO;
 use Dpb\VirtualComponents\Repositories\DismountedComponentRepository;
 use Tests\TestCase;
@@ -47,6 +48,8 @@ class DismountedComponentRepositoryTest extends TestCase
         $this->assertIsInt($item->slotId, 'Database column mapped to slotId must be of type integer.');
         $this->assertIsInt($item->slotPosition, 'Database column mapped to slotPosition must be of type integer.');
         $this->assertIsString($item->slotSection, 'Database column mapped to slotSection must be of type string.');
+        
+        $this->assertInstanceOf(CarbonImmutable::class, $item->dismountedAt);
         
         $this->assertTrue(
             is_string($item->note) || is_null($item->note), 

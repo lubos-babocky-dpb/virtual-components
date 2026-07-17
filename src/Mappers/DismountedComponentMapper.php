@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Dpb\VirtualComponents\Mappers;
 
+use Carbon\CarbonImmutable;
 use Dpb\VirtualComponents\DTOs\DismountedComponentDTO;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use InvalidArgumentException;
 use TypeError;
 use stdClass;
@@ -37,6 +39,7 @@ final class DismountedComponentMapper
                 slotId: $data['slot_id'] ?? throw new InvalidArgumentException("Missing field: 'slot_id'"),
                 slotPosition: $data['slot_position'] ?? throw new InvalidArgumentException("Missing field: 'slot_position'"),
                 slotSection: $data['slot_section'] ?? throw new InvalidArgumentException("Missing field: 'slot_section'"),
+                dismountedAt: CarbonImmutable::parse($data['dismounted_at'] ?? throw new InvalidArgumentException("Missing field: 'dismounted_at'")),
                 note: $data['note'] ?? null,
                 materialId: isset($data['material_id']) ? (int) $data['material_id'] : null
             );
@@ -66,6 +69,7 @@ final class DismountedComponentMapper
             'slot_id' => $dto->slotId,
             'slot_position' => $dto->slotPosition,
             'slot_section' => $dto->slotSection,
+            'dismounted_at' => $dto->dismountedAt->toDateString(),
             'note' => $dto->note,
             'material_id' => $dto->materialId,
         ];
