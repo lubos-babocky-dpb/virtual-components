@@ -1,36 +1,62 @@
-import { AggregateRepository } from '../repositories/AggregateRepository.js';
-import { SyncService } from '../services/sync/SyncService.js';
+import { aggregateRepository } from '../repositories/AggregateRepository.js';
+import { aggregateDataService } from '../services/AggregateDataService.js';
+import { syncService } from '../services/sync/SyncService.js';
+import { AggregateFilters } from '../state/filters/AggregateFilters.js';
+import { Pagination } from '../state/Pagination.js';
+import { Selection } from '../state/Selection.js';
 
-export function AggregateTableComponent() {
+export class AggregateTableComponent {
 
-    const repository = new AggregateRepository();
-    const syncService = new SyncService();
+    pagination = new Pagination();
+    selection = new Selection();
+    filters = new AggregateFilters();
+    lastReload = 0;
+    items = [];
+    statusMessage = 'Inicializujem...';
 
-    return {
+    async init() {
+        await this.reload();
 
-        items: [],
-        page: 1,
-        limit: 20,
-        totalItemsCount: 0,
+        this.filters.component_type_title.items = await aggregateRepository.getComponentTypes();
+        this.filters.vehicle_model_title.items = await aggregateRepository.getVehicleModels();
 
-        statusMessage: 'Inicializujem...',
+        console.log(this.filters.component_type_title);
 
-        async init() {
+        aggregateDataService.addEventListener(
+            'changed',
+            async () => {
+                const now = Date.now();
+                if(now - this.lastReload < 1000) {
+                    return;
+                }
+                this.lastReload = now;
+                await this.reload();
+            }
+        );
+        await syncService.start();
+    }
 
-            this.totalItemsCount =
-                await repository.count();
-
-            this.items =
-                await repository.findPage(
-                    this.page,
-                    this.limit
-                );
-
-            this.statusMessage =
-                `Načítaných ${this.totalItemsCount} záznamov`;
-
-            syncService.start();
+    async changePage(direction) {
+        const changed = direction > 0
+            ? this.pagination.next()
+            : this.pagination.previous();
+        if(changed) {
+            await this.reload();
         }
+    }
 
-    };
+    async reload() {
+        this.pagination.totalItemsCount = await aggregateRepository.count();
+        this.items = await aggregateRepository.findPage(
+            this.pagination.page,
+            this.pagination.limit,
+            this.filters
+        );
+        this.statusMessage = `Načítaných ${this.pagination.totalItemsCount} záznamov`;
+    }
+
+    async filterChanged() {
+        this.pagination.page = 1;
+        await this.reload();
+    }
 }

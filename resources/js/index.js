@@ -1,10 +1,12 @@
-import { AggregateTableComponent } from './components/AggregateTableComponent';
+import { AggregateTableComponent } from './components/AggregateTableComponent.js';
 
 if (window.Alpine) {
     Alpine.data(
         'aggregatesTableComponent',
-        AggregateTableComponent
+        () => { return new AggregateTableComponent(); }
     );
 } else {
     console.log('===== ALPINE DOES NOT EXIST =====');
 }
+
+

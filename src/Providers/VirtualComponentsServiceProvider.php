@@ -71,16 +71,9 @@ class VirtualComponentsServiceProvider extends ServiceProvider
     private function registerFilamentAssets(): void
     {
         if (app()->environment('local')) {
-            FilamentAsset::register([
-                Js::make(
-                    'dpb-aggregates',
-                    Vite::asset('packages/dpb/virtual-components/resources/js/index.js')
-                )->module(),
-            ], 'dpb/virtual-components');
-
             return;
         }
-
+        
         FilamentAsset::register([
             Js::make(
                 'dpb-aggregates',

@@ -1,19 +1,18 @@
 export class StreamDownloader {
 
     /**
+     * Stiahne NDJSON stream po batchoch.
      * @param {string} url
      * @param {function(Array<Object>): Promise<void>} onBatch
      * @param {Object} options
-     * @param {number} options.batchSize
+     * @param {number} [options.batchSize=500]
      */
     async download(url, onBatch, options = {}) {
-
         const batchSize = options.batchSize ?? 500;
-
         const response = await fetch(url);
 
         if (!response.ok) {
-            throw new Error(`Request failed with status ${response.status}`);
+            throw new Error(`Request failed (${response.status})`);
         }
 
         if (!response.body) {
@@ -27,31 +26,21 @@ export class StreamDownloader {
         let batch = [];
 
         while (true) {
-
             const { done, value } = await reader.read();
 
-            if (done) {
-                break;
-            }
+            if (done) { break; }
 
             buffer += decoder.decode(value, { stream: true });
-
             const lines = buffer.split('\n');
-
             buffer = lines.pop();
 
             for (const line of lines) {
-
-                if (!line.trim()) {
-                    continue;
-                }
+                if (!line.trim()) { continue; }
 
                 batch.push(JSON.parse(line));
 
                 if (batch.length >= batchSize) {
-
                     await onBatch(batch);
-
                     batch = [];
                 }
             }
@@ -67,5 +56,4 @@ export class StreamDownloader {
             await onBatch(batch);
         }
     }
-
 }
